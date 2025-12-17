@@ -75,7 +75,7 @@ SDA::~SDA() = default;
  */
 int SDA::create() {
     // Randomize the initial character that drives the first transition.
-    initChar = static_cast<int>(lrand48()) % numChars;
+    initChar = std::uniform_int_distribution<int>(0, numChars - 1)(rng);
 
     // Transitions
     vector<int> oneState;
@@ -83,7 +83,7 @@ int SDA::create() {
     for (int state = 0; state < numStates; ++state) {
         oneState.clear();
         for (int val = 0; val < numChars; ++val) {
-            oneState.push_back(static_cast<int>(lrand48()) % numStates);
+            oneState.push_back(static_cast<int>(std::uniform_int_distribution<int>(0, numStates - 1)(rng)));
         }
         transitions.push_back(oneState);
     }
@@ -97,9 +97,9 @@ int SDA::create() {
         oneStateResponses.clear();
         for (int trans = 0; trans < numChars; ++trans) {
             oneResponse.clear();
-            const int respSize = static_cast<int>(lrand48()) % maxRespLen + 1;
+            const int respSize = std::uniform_int_distribution<int>(1, maxRespLen)(rng);;
             for (int val = 0; val < respSize; ++val) {
-                oneResponse.push_back(static_cast<int>(lrand48()) % numChars);
+                oneResponse.push_back(std::uniform_int_distribution<int>(0, numChars - 1)(rng));
             }
             oneStateResponses.push_back(oneResponse);
         }
@@ -130,20 +130,20 @@ int SDA::randomize() {
         return -1;
     }
 
-    initChar = static_cast<int>(lrand48()) % numChars;
+    initChar = std::uniform_int_distribution<int>(0, numChars - 1)(rng);
 
     vector<int> oneResponse;
     oneResponse.reserve(maxRespLen);
     for (int state = 0; state < numStates; ++state) {
         for (int trans = 0; trans < numChars; ++trans) {
             // Choose a new destination for this transition.
-            transitions[state][trans] = static_cast<int>(lrand48()) % numStates;
+            transitions[state][trans] = std::uniform_int_distribution<int>(0, numStates - 1)(rng);
 
             // Clear and generate a new response string for this transition.
             oneResponse.clear();
-            const int respLen = static_cast<int>(lrand48()) % maxRespLen + 1;
+            const int respLen = std::uniform_int_distribution<int>(1, maxRespLen)(rng);
             for (int val = 0; val < respLen; ++val) {
-                oneResponse.push_back(static_cast<int>(lrand48()) % numChars);
+                oneResponse.push_back(std::uniform_int_distribution<int>(0, numChars - 1)(rng));
             }
             responses[state][trans] = oneResponse;
         }
@@ -245,8 +245,8 @@ int SDA::crossover(SDA &other) {
 
     // Determine the values for crossStart and crossEnd
     do {
-        crossStart = static_cast<int>(lrand48()) % (numStates + 1); // 0 <= crossStart <= numStates
-        crossEnd = static_cast<int>(lrand48()) % (numStates + 1); // 0 <= crossEnd <= numStates
+        crossStart = std::uniform_int_distribution<int>(0, numStates)(rng); // 0 <= crossStart <= numStates
+        crossEnd = std::uniform_int_distribution<int>(0, numStates)(rng); // 0 <= crossEnd <= numStates
         // Ensure that crossStart < crossEnd
         if (crossStart > crossEnd) {
             swapInt = crossStart;
@@ -300,19 +300,19 @@ int SDA::mutate(const int numMutations) {
 
     for (int mut = 0; mut < numMutations; ++mut) {
         // 4% chance of mutating initial character
-        if (drand48() < 0.04) {
-            initChar = static_cast<int>(lrand48()) % numChars;
+        if (std::bernoulli_distribution(0.04)(rng)) {
+            initChar = std::uniform_int_distribution<int>(0, numChars - 1)(rng);
             if (verbose) {
                 cout << "Completed mutation on the SDA's initial character." << endl;
             }
             return 0;
         }
-        const int mutPt = static_cast<int>(lrand48()) % numStates;
-        const int transNum = static_cast<int>(lrand48()) % numChars;
+        const int mutPt = std::uniform_int_distribution<int>(0, numStates - 1)(rng);
+        const int transNum = std::uniform_int_distribution<int>(0, numChars - 1)(rng);
 
         // Mutate transition (48%)
-        if (static_cast<int>(lrand48()) % 2 == 0) {
-            transitions.at(mutPt).at(transNum) = static_cast<int>(lrand48()) % numStates;
+        if (std::bernoulli_distribution(0.5)(rng)) {
+            transitions.at(mutPt).at(transNum) = std::uniform_int_distribution<int>(0, numStates - 1)(rng);
             if (verbose) {
                 cout << "Completed mutation for state " << mutPt << ": ";
                 cout << "New transition for character " << transNum << "." << endl;
@@ -320,9 +320,9 @@ int SDA::mutate(const int numMutations) {
         } else {
             // Mutate response (48%)
             oneResponse.clear();
-            const int respSize = static_cast<int>(lrand48()) % maxRespLen + 1;
+            const int respSize = std::uniform_int_distribution<int>(1, maxRespLen)(rng);
             for (int i = 0; i < respSize; ++i) {
-                oneResponse.push_back(static_cast<int>(lrand48()) % numChars);
+                oneResponse.push_back(std::uniform_int_distribution<int>(0, numChars - 1)(rng));
             }
             responses.at(mutPt).at(transNum) = oneResponse;
             if (verbose) {

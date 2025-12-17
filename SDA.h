@@ -3,6 +3,8 @@
 
 #include <iostream>
 #include <vector>
+#include "../constants.h"
+#include "../rng.h"
 
 using namespace std;
 
